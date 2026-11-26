@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sosdar24"
+version = "0.1.0"
+description = "Loaders, geometry and visualization tools for the SOSDaR24 synthetic railway dataset (Vicomtech)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = "MIT"  # code only; the SOSDaR24 data itself is CC BY-NC-ND 4.0
+dependencies = [
+    "numpy>=1.21",
+    "opencv-python-headless>=4.5",
+    "matplotlib>=3.5",
+    "tqdm>=4.60",
+]
+
+[project.optional-dependencies]
+viz3d = ["open3d>=0.17"]
+gif = ["imageio>=2.9"]
+dev = ["pytest>=7"]
+
+[project.scripts]
+sosdar24 = "sosdar24.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-p no:dash"
+markers = [
+    "e2e: marks tests as end-to-end Remotion video rendering tests",
+]

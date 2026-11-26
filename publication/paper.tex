@@ -1,0 +1,115 @@
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{hyperref}
+\usepackage{url}
+
+\title{BD-Rail24 and an Open Interpretable LiDAR Perception Toolkit for South Asian Railway Safety}
+
+\author{
+\IEEEauthorblockN{Sameul}
+\IEEEauthorblockA{SOSDaR24 Reconstruction \& Bangladesh Railway Perception Project}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+On-board LiDAR perception for railway track extraction and obstacle detection is critical for preventing level-crossing and track-intrusion accidents, yet existing public benchmarks such as SOSDaR24 focus exclusively on European standard-gauge urban corridors. In this work, we present (1) an open-source Python toolkit (\texttt{sosdar24}) and Remotion broadcast renderer that reconstruct OpenLABEL v1.0.0 parsing, binary PCD I/O, coordinate transforms, camera/BEV visualization, and dataset auditing for SOSDaR24; (2) \textbf{BD-Rail24 v3.0}, a 100-scene, 12,000-frame (36,000 sensor files, 28\,GB) Bangladesh-specific synthetic railway benchmark built with Open3D Filament Vulkan 3D PBR rendering and occlusion-aware 3D raycast LiDAR, spanning five dataset parts, three gauges (Broad 1.676\,m, Meter 1.000\,m, and Dual Gauge 3-rail), six local railway corridors, five weather and lighting regimes (including winter \emph{kuasha} fog, monsoon rain, and nighttime locomotive headlights), 15 South Asian obstacle classes, and stratified 70/15/15 train/val/test splits; and (3) a transparent, geometry-driven interpretable LiDAR perception baseline evaluated on both benchmarks. On the held-out BD-Rail24 test split (360 sampled frames), the geometric baseline achieves 97.2\% track detection rate, 0.119\,m lateral RMSE at 50\,m, 87.7\% obstacle recall, and 89.6\% dangerous-obstacle recall, while semantic tag assistance cuts lateral RMSE to 0.048\,m and gauge error from 0.160\,m to 0.060\,m.
+\end{abstract}
+
+\section{Introduction}
+Railway transport in South Asia---and Bangladesh in particular---faces severe operational hazards due to unmanned level crossings, dense urban bazaar encroachment along rail corridors, crowded station platforms, multi-track junctions, livestock on rural embankments, dense winter fog (\emph{kuasha}), and monsoon storms. While deep learning detectors offer strong benchmarks, safety-critical railway certification demands \emph{interpretable} perception pipelines whose decisions can be traced to explicit geometric rules \cite{iglesias2026interpretable}.
+
+The Vicomtech SOSDaR24 dataset \cite{sosdar24_repo} provides 100 CARLA-simulated scenes (22,208 frames per sensor) annotated in ASAM OpenLABEL \cite{asam_openlabel}. However, the upstream repository ships without loader code, visualization tools, or a South Asian multi-gauge benchmark. We close this gap with three contributions:
+\begin{enumerate}
+    \item A modular Python toolkit (\texttt{sosdar24}) and Remotion React video compositor for OpenLABEL scene indexing, binary PCD v0.7 parsing, 3D-to-2D projection, BEV/camera rendering, and parallel integrity auditing.
+    \item \textbf{BD-Rail24 v3.0}, a 100-scene, 12,000-frame OpenLABEL-compliant Bangladesh PBR railway benchmark covering Broad (1.676\,m), Meter (1.000\,m), and Dual Gauge tracks across six corridors, five weather/lighting regimes, and 15 obstacle classes with stratified 70/15/15 splits.
+    \item An interpretable geometric LiDAR track-extraction and obstacle-risk pipeline benchmarked across both SOSDaR24 and BD-Rail24 with corridor, gauge, and weather breakdowns.
+\end{enumerate}
+
+\section{SOSDaR24 Toolkit & Dataset Audit}
+Our parallel audit of the 100 SOSDaR24 scenes confirms 22,208 frames across 10 \texttt{urban\_01}--\texttt{urban\_10} paths (24.70\,km total simulated travel, 146 static and 97 dynamic obstacles, 241 flagged dangerous). Auditing also revealed that scene \texttt{064\_urban\_04\_03\_00} lacks its \texttt{.log} file and contains 27 of 200 camera PNGs, which our renderer handles gracefully. Furthermore, by measuring lateral distance and height relative to the 1.6\,m rail polylines, we empirically identified the undocumented custom LiDAR semantic tags: \texttt{30: ballast}, \texttt{31: fastening}, \texttt{32: rail}, and \texttt{33: sleeper}.
+
+\section{BD-Rail24 v3.0: 100-Scene Bangladesh PBR Benchmark}
+BD-Rail24 mirrors the five-part layout (\texttt{BD\_Rail24\_part\_01..05}), ASAM OpenLABEL v1.0.0 schema, dual-LiDAR setup (\texttt{pandar64} + \texttt{tele15}), and $1232\times 1028$ pinhole camera intrinsics of SOSDaR24 across 12,000 synchronized frames (36,000 sensor files, 28\,GB, 0 missing files, $\approx 40{,}315$ Pandar64 and $11{,}902$ Tele-15 points/frame). All scenes are rendered with Open3D Filament Vulkan 3D PBR materials (seamless normal maps, cast shadows, ambient occlusion, and atmospheric skydomes) paired with occlusion-aware 3D \texttt{RaycastingScene} LiDAR:
+\begin{itemize}
+    \item \textbf{Multi-Gauge Support}: 36 Broad Gauge (1.676\,m), 32 Meter Gauge (1.000\,m), and 32 Dual Gauge (3-rail: 1.676\,m outer + 1.000\,m inner) scenes.
+    \item \textbf{Six Corridors (18 Paths)}: \texttt{dhaka} (20 scenes), \texttt{station} (16 scenes with raised platforms and canopies), \texttt{crossing} (20 scenes), \texttt{bridge} (14 Jamuna steel-truss and Padma viaduct scenes), \texttt{junction} (14 parallel-siding scenes), and \texttt{floodplain} (16 scenes).
+    \item \textbf{Five Weather \& Lighting Regimes}: \texttt{clear\_day} (35), \texttt{overcast\_haze} (15), \texttt{monsoon\_rain} (20, wet dropout + rain clutter), \texttt{winter\_fog} (15, \emph{kuasha} depth-based fog + Mie backscatter), and \texttt{night} (15, twin locomotive spotlights + full-range active LiDAR).
+    \item \textbf{15 Obstacle Classes & Hard Negatives}: 259 annotated objects (98 static, 161 dynamic, 198 dangerous; 18,218 Pandar64 and 17,386 Tele-15 cuboid object-frames) spanning \texttt{pedestrian}, \texttt{track\_worker}, \texttt{rickshaw}, \texttt{cng}, \texttt{easybike}, \texttt{motorcycle}, \texttt{car}, \texttt{bus}, \texttt{truck}, \texttt{cow}, \texttt{goat}, \texttt{vendor\_stall}, \texttt{handcart}, \texttt{fallen\_tree}, and \texttt{parked\_wagon} on adjacent sidings, plus 4 zero-obstacle scenes and 8 safe-bystander hard-negative scenes.
+    \item \textbf{Stratified Splits}: 70 train / 15 val / 15 test scenes balanced across all corridors, gauges, and weather regimes.
+\end{itemize}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig5_sosdar_vs_bd_reference.png}
+    \caption{Visual quality parity between raw SOSDaR24 benchmark frames (top row) and BD-Rail24 v3.0 Vulkan 3D PBR renders (bottom row).}
+    \label{fig:ref_parity}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig2_bd_environments.png}
+    \caption{Sample camera overlays from BD-Rail24 v3.0 showing projected Tele-15 LiDAR points, 3D rail polylines, and obstacle cuboids across all six Bangladesh corridors and weather/lighting regimes.}
+    \label{fig:bd_env}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig1_class_distribution.png}
+    \caption{Annotated object class distributions in SOSDaR24 (100 scenes, left) and BD-Rail24 v3.0 (100 scenes, right).}
+    \label{fig:classes}
+\end{figure}
+
+\section{Interpretable LiDAR Perception Pipeline}
+Following \cite{iglesias2026interpretable}, our pipeline relies on transparent geometric rules:
+\begin{enumerate}
+    \item \textbf{Sliding-Window Rail Extraction}: Along longitudinal bins $x \in [2, 120]\,\text{m}$, local track-bed height $z_{\text{bed}}$ (20th percentile) is estimated and rail-head ridges ($z \in [z_{\text{bed}}+0.10, z_{\text{bed}}+0.48]\,\text{m}$) are paired under adaptive gauge constraints to fit a smooth cubic centerline and normal-offset rail polylines.
+    \item \textbf{Corridor & Ground Filtering}: Points within $\pm 4.5\,\text{m}$ laterally and $h \in [0.28, 3.20]\,\text{m}$ above the extracted rail plane are retained.
+    \item \textbf{Spatial-Hash Euclidean Clustering & Risk Scoring}: Connected components ($\epsilon = 0.85\,\text{m}$) are fitted with PCA-yaw 3D bounding boxes. Each cluster receives an interpretable risk score combining rail clearance margin ($\leq 1.25\,\text{m}$) and longitudinal distance.
+\end{enumerate}
+
+\section{Experimental Results}
+Table~\ref{tab:eval} and Fig.~\ref{fig:eval} summarize the evaluation on 247 sampled frames from SOSDaR24 (first 25 scenes, stride 25) and 360 sampled frames from the held-out BD-Rail24 \texttt{test} split (15 scenes, stride 5). Fig.~\ref{fig:breakdown} breaks down BD-Rail24 test-split performance across weather and gauge regimes.
+
+\begin{table}[t]
+\centering
+\caption{Interpretable Track \& Obstacle Detection Performance}
+\label{tab:eval}
+\resizebox{\linewidth}{!}{
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Benchmark (Mode)} & \textbf{RMSE@50m} & \textbf{Gauge Err} & \textbf{Recall} & \textbf{Danger Rec.} \\
+\midrule
+SOSDaR24 (Geometric)         & 1.620\,m & 0.041\,m & 58.6\% & 58.6\% \\
+SOSDaR24 (Tag-Assisted)      & 1.497\,m & 0.020\,m & 48.3\% & 39.7\% \\
+BD-Rail24 Test (Geometric)   & 0.119\,m & 0.160\,m & 87.7\% & \textbf{89.6\%} \\
+BD-Rail24 Test (Tag-Assisted)& \textbf{0.048\,m} & \textbf{0.060\,m} & \textbf{87.9\%} & 87.9\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig3_eval_metrics.png}
+    \caption{Track lateral RMSE (left) and obstacle / dangerous-obstacle recall (right) across SOSDaR24 and the BD-Rail24 test split.}
+    \label{fig:eval}
+\end{figure}
+
+\begin{figure}[t]
+    \centering
+    \includegraphics[width=\linewidth]{figures/fig4_weather_gauge_breakdown.png}
+    \caption{BD-Rail24 test-split breakdown by weather/lighting regime (left) and track gauge (right).}
+    \label{fig:breakdown}
+\end{figure}
+
+On the BD-Rail24 test split, the geometric pipeline achieves 97.2\% track detection rate, 11.9\,cm lateral RMSE at 50\,m, 87.7\% obstacle recall, and 89.6\% dangerous-obstacle recall (11.3\% safe-bystander false-alarm rate), while semantic tag assistance reduces lateral RMSE by more than 2.4$\times$ to 4.8\,cm and gauge error from 16.0\,cm to 6.0\,cm. Weather breakdowns confirm high nighttime dangerous-obstacle recall under active LiDAR (89.4\%, 10.3\,cm RMSE; 96.9\% in clear day), while monsoon rain (86.9\%) and winter fog (85.3\% dangerous recall, 13.0\,cm RMSE) degrade detection due to dropout and Mie backscatter.
+
+\section{Conclusion}
+We reconstructed the SOSDaR24 project into a tested Python toolkit with Remotion visualization, audited the full 69\,GB dataset, built the 100-scene BD-Rail24 v3.0 3D PBR benchmark for South Asian multi-gauge and adverse-weather railway perception, and validated an interpretable LiDAR detection baseline across both datasets.
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+\end{document}

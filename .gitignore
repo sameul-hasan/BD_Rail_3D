@@ -1,0 +1,25 @@
+# SOSDaR24 dataset (~69 GB, CC BY-NC-ND by Vicomtech - never redistribute)
+SOSDaR24_part_*/
+SOSDaR24_part/
+
+# Full BD-Rail24 heavy streams (28 GB) - regenerate with `sosdar24 generate-bd`
+BD_Rail24/
+
+# Environment / build
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.remotion/
+remotion/node_modules/
+remotion/build/
+remotion/public/scenes/
+
+# Private / large local files
+*.docx
+SWE-DAY_2026_.docx
+
+# Generated outputs (selected showcase media and stats are published via docs/ and data/)
+outputs/
