@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🚆 BD_Rail_3D — BD-Rail24 v3.0
+# 🚆 BD_Rail_3D — BD-Rail26 v3.0
 
 **A 3D-PBR synthetic railway perception benchmark for Bangladesh + an open interpretable LiDAR toolkit**
 
